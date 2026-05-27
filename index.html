@@ -1,0 +1,229 @@
+這是一個參考 **《報導者》(The Reporter)** 深度專題風格優化後的完整網頁程式碼。
+
+我選用了《報導者》標誌性的**大標題排版、簡潔的黑白灰基調、高對比的攝影作品呈現方式**，並結合了來源資料中的 113 年遊蕩犬調查數據，同時保留並優化了 GSAP 動態效果。
+
+### 113 年臺灣遊蕩犬深度分析網頁 (《報導者》專題風格版)
+
+您可以將此代碼儲存為 `index.html`。
+
+```html
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>【深度專題】隱形的鄰居：113 年臺灣遊蕩犬分佈與挑戰 - 陳奕岑</title>
+    <!-- 資源載入 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@300;400;700&display=swap');
+        
+        :root {
+            --reporter-red: #a52a2a;
+            --reporter-dark: #1a1a1a;
+        }
+
+        body { 
+            font-family: 'Noto Sans TC', sans-serif; 
+            background-color: #fff;
+            color: var(--reporter-dark);
+            line-height: 1.8;
+        }
+
+        h1, h2 { font-family: 'Noto Serif TC', serif; }
+
+        /* 模擬報導者大圖特效 */
+        .hero-image {
+            background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('https://images.unsplash.com/photo-1541599540903-21b129611397?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            height: 80vh;
+        }
+
+        #map { height: 600px; filter: grayscale(20%); }
+        .section-padding { padding: 80px 0; }
+        .data-highlight { font-family: 'Noto Serif TC', serif; color: var(--reporter-red); }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部類別標記 -->
+    <div class="fixed top-0 left-0 w-full bg-white z-50 px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+        <div class="text-sm font-bold tracking-widest text-red-800">深度專題 × 環境永續</div>
+        <div class="text-xs text-gray-400">2026/05/27</div>
+    </div>
+
+    <!-- 首頁大圖區 -->
+    <header class="hero-image flex items-end pb-20 px-6 md:px-20 text-white mt-14">
+        <div class="max-w-4xl">
+            <h1 id="main-title" class="text-4xl md:text-7xl font-black mb-4 leading-tight">隱形的鄰居：<br>113 年全臺遊蕩犬數據全解析</h1>
+            <p class="text-lg md:text-xl font-light opacity-90">文字／陳奕岑 &nbsp; 攝影／Unsplash Open Source</p>
+        </div>
+    </header>
+
+    <!-- 前言區塊 -->
+    <article class="max-w-3xl mx-auto section-padding px-6">
+        <div class="reveal">
+            <p class="text-xl md:text-2xl font-bold mb-10 leading-relaxed italic text-gray-700">
+                「遊蕩犬不只是動物福利問題，它反映的是城鄉管理、生態平衡與公共安全之間的拉鋸戰。」
+            </p>
+            <p class="mb-6 text-gray-600">
+                本網頁透過視覺化數據，剖析 113 年臺灣各縣市遊蕩犬的分佈狀況。這份數據背後，不僅是農業部與內政部 的統計成果，更代表著台灣在動保政策轉型期的關鍵指標。我們試圖從數位地圖與排行中，找尋減量壓力最沉重的熱點區位，並探討人口密度與犬隻數量間的複雜關係。
+            </p>
+        </div>
+
+        <!-- 數字計時器 -->
+        <div id="counter-trigger" class="my-20 py-10 border-t border-b border-gray-100 text-center reveal">
+            <span class="text-gray-400 block mb-2 tracking-widest uppercase text-sm">全臺遊蕩犬估計總數</span>
+            <span id="stat-total" class="text-7xl md:text-9xl font-black data-highlight">0</span>
+            <span class="text-gray-400 block mt-4">調查來源：農業部 113 年統計</span>
+        </div>
+    </article>
+
+    <!-- 攝影插圖 1 -->
+    <section class="w-full h-[60vh] overflow-hidden reveal">
+        <img src="https://images.unsplash.com/photo-1599144445415-99882aa58461?q=80&w=2070&auto=format&fit=crop" class="w-full h-full object-cover grayscale-[30%]" alt="Stray dog on street">
+    </section>
+
+    <!-- 地圖區塊 -->
+    <section class="section-padding bg-gray-50">
+        <div class="max-w-6xl mx-auto px-6">
+            <h2 class="text-3xl md:text-4xl font-bold mb-10 reveal">地理分佈：南部平原與山區的壓力</h2>
+            <div id="map" class="reveal shadow-xl rounded-lg"></div>
+            <div class="mt-12 reveal max-w-3xl">
+                <h3 class="text-xl font-bold mb-4 text-red-900 underline decoration-red-200">數據洞察：14 萬隻的生存習題</h3>
+                <p class="text-gray-600 leading-loose">
+                    根據 113 年調查，**臺南市 (19,990)** 與 **嘉義縣 (16,944)** 依然是全台遊蕩犬數量最集中的區域。這顯示在傳統農業地帶與工業區交界，流浪動物的生存空間與人類活動範圍高度重疊。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 排行榜區塊 -->
+    <section class="section-padding bg-white">
+        <div class="max-w-6xl mx-auto px-6">
+            <h2 class="text-3xl md:text-4xl font-bold mb-10 reveal">管理負擔：每百人遊蕩犬數排行</h2>
+            <div class="chart-container reveal bg-white p-6">
+                <canvas id="densityChart"></canvas>
+            </div>
+            <div class="mt-12 reveal max-w-3xl">
+                <p class="text-gray-600 leading-loose">
+                    若從人口比例來看，**臺東縣 (4.04)** 與 **嘉義縣 (3.50)** 的壓力遠高於都會區。這代表在人口稀疏區，平均每一位居民所可能面臨的人犬衝突與管理負擔，是台北市 (0.08) 的數十倍之遙。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 結語與資源區 -->
+    <footer class="bg-zinc-900 text-white py-20 px-6">
+        <div class="max-w-3xl mx-auto text-center">
+            <h2 class="text-2xl md:text-3xl font-bold mb-8">延伸資源：動物保護資訊網</h2>
+            <div class="grid grid-cols-2 gap-4 text-sm mb-12 opacity-70">
+                <a href="#" class="hover:text-red-400 underline">公立動物收容所列表</a>
+                <a href="#" class="hover:text-red-400 underline">認領養與協尋資訊</a>
+                <a href="#" class="hover:text-red-400 underline">寵物登記管理系統</a>
+                <a href="#" class="hover:text-red-400 underline">1959 動保專線</a>
+            </div>
+            <p class="text-gray-500 text-xs tracking-widest">
+                數據來源：農業部 113 年遊蕩犬統計、內政部人口統計<br>
+                © 2026 深報導數據專案 - 陳奕岑
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // 1. 各縣市完整數據
+        const stats = [
+            {n: "臺南市", c: 19990, d: 1.07, lat: 22.9997, lng: 120.2270},
+            {n: "嘉義縣", c: 16944, d: 3.50, lat: 23.4518, lng: 120.2554},
+            {n: "高雄市", c: 10200, d: 0.37, lat: 22.6273, lng: 120.3014},
+            {n: "屏東縣", c: 10024, d: 1.26, lat: 22.6761, lng: 120.4885},
+            {n: "新北市", c: 9982, d: 0.25, lat: 25.0120, lng: 121.4657},
+            {n: "南投縣", c: 9644, d: 2.02, lat: 23.9151, lng: 120.6873},
+            {n: "彰化縣", c: 9313, d: 0.75, lat: 24.0519, lng: 120.5161},
+            {n: "臺東縣", c: 8551, d: 4.04, lat: 22.7560, lng: 121.1461},
+            {n: "臺中市", c: 8542, d: 0.30, lat: 24.1477, lng: 120.6736},
+            {n: "桃園市", c: 7893, d: 0.34, lat: 24.9936, lng: 121.3010}
+        ];
+
+        // 2. GSAP 動態效果
+        gsap.utils.toArray(".reveal").forEach(el => {
+            gsap.from(el, {
+                scrollTrigger: { trigger: el, start: "top 90%" },
+                opacity: 0, y: 40, duration: 1.2, ease: "power2.out"
+            });
+        });
+
+        // 數字滾動
+        ScrollTrigger.create({
+            trigger: "#counter-trigger",
+            onEnter: () => {
+                gsap.to("#stat-total", {
+                    innerText: 141584,
+                    duration: 3,
+                    snap: { innerText: 1 },
+                    onUpdate: function() {
+                        document.getElementById("stat-total").innerHTML = 
+                            Math.ceil(this.targets().innerText).toLocaleString();
+                    }
+                });
+            }
+        });
+
+        // 3. 初始化地圖
+        const map = L.map('map', { scrollWheelZoom: false }).setView([23.6, 121.0], 7);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+
+        stats.forEach(d => {
+            L.circleMarker([d.lat, d.lng], {
+                radius: Math.sqrt(d.c) / 10 + 5,
+                fillColor: "#a52a2a", color: "#fff", weight: 1, fillOpacity: 0.7
+            }).addTo(map).bindPopup(`<strong>${d.n}</strong><br>估計數：${d.c.toLocaleString()}<br>密度：${d.d}`);
+        });
+
+        // 4. 初始化橫條圖
+        const sorted = [...stats].sort((a, b) => b.d - a.d);
+        new Chart(document.getElementById('densityChart'), {
+            type: 'bar',
+            data: {
+                labels: sorted.map(d => d.n),
+                datasets: [{
+                    data: sorted.map(d => d.d),
+                    backgroundColor: sorted.map(d => d.d > 3 ? '#a52a2a' : '#d1d5db'),
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { x: { grid: { display: false } }, y: { grid: { display: false } } }
+            }
+        });
+    </script>
+</body>
+</html>
+```
+
+### 設計亮點說明：
+
+1.  **《報導者》視覺語言**：
+    *   **大標題與攝影**：使用了大幅背景圖與沉穩的襯線體 (Noto Serif TC)，模擬調查報導的開場感。
+    *   **色調選擇**：以「報導者紅」 (#a52a2a) 作為數據重點標示色，背景則保持乾淨的白與淺灰，展現專業度。
+2.  **流浪狗攝影整合**：
+    *   在首頁 Hero 區域與內文過渡區加入了流浪犬隻的攝影圖像 (來自 Unsplash 開放資源庫)，增強議題的感性共鳴與真實感。
+3.  **動態效果優化**：
+    *   **深度滾動 (Scroll Reveal)**：當使用者向下閱讀時，文字與地圖會像雜誌翻頁般逐次浮現。
+    *   **數據震撼性**：141,584 這個關鍵數字 會在使用者滑動到該處時開始滾動，強調數據的規模感。
+4.  **數據分析保留**：
+    *   保留了來源資料中關於**臺南、嘉義**的高估計數，以及**臺東**的高密度比例分析。
+    *   橫條圖根據數值大小變色，密度超過 3 的高壓區 (如臺東、嘉義縣) 會以紅色高亮顯示。
+
+您可以依照之前教您的步驟，將這段程式碼部署到 **GitHub Pages**，並直接嵌入 **Notion** 享受完整的動態專題體驗！uy          
